@@ -1,0 +1,9 @@
+.claude/
+.vs/
+bin/
+obj/
+publish/
+*.user
+*.suo
+*.zip
+nuget_log.txt

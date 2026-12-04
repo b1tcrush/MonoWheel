@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- MonoWheel web. Copyright (C) 2026 [YOUR NAME]. License: GPL-3.0 -->
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MonoWheel">
+<meta name="theme-color" content="#F5F5F7">
+<title>MonoWheel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--body)}
+:root{--body:#F5F5F7;--ring:#E5E5EA;--icons:#6E6E73;--center:#FFF;--screen:#FFF;--text:#1D1D1F;--sel:#0066CC;--selt:#FFF;--font:Inter,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));font-family:var(--font);color:var(--text)}
+#screen{width:min(100%,380px);height:min(44dvh,330px);background:var(--screen) center/cover;border:3px solid var(--ring);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+header{padding:8px 12px;font-weight:700;border-bottom:1px solid var(--text);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu{flex:1;overflow:hidden;list-style:none}
+#menu li{padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#menu li.on{background:var(--sel);color:var(--selt)}
+#now{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 14px;text-align:center;min-height:0}
+#art{width:min(130px,15dvh);aspect-ratio:1;background:var(--ring) center/cover;border-radius:6px;flex:none}
+#now div{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#now #song{font-size:16px;font-weight:700}
+progress{width:100%;height:8px;accent-color:var(--sel)}
+#wheel{position:relative;width:min(78vw,40dvh,290px);aspect-ratio:1;border-radius:50%;background:var(--ring);touch-action:none;color:var(--icons);font-weight:700;cursor:pointer}
+#wheel span{position:absolute;pointer-events:none;white-space:nowrap}
+#wheel .t{top:7%;left:50%;transform:translateX(-50%);font-size:26px}
+#wheel .b{bottom:8%;left:50%;transform:translateX(-50%)}
+#wheel .l{left:7%;top:50%;transform:translateY(-50%)}
+#wheel .r{right:7%;top:50%;transform:translateY(-50%)}
+#center{position:absolute;inset:31%;border-radius:50%;border:1px solid #8884;background:var(--center);touch-action:none;cursor:pointer}
+#center:active{opacity:.7}
+</style></head><body>
+<div id="screen"><header id="title">MonoWheel</header><ul id="menu"></ul>
+<div id="now"><div id="art"></div><div id="song">Nothing playing</div><div id="artist"></div><div id="album"></div><progress id="bar" max="1" value="0"></progress><div id="time"></div><div id="hint"></div></div></div>
+<div id="wheel"><span class="t">&#x21A9;&#xFE0E;</span><span class="l">|&#x25C0;&#xFE0E;&#x25C0;&#xFE0E;</span><span class="r">&#x25B6;&#xFE0E;&#x25B6;&#xFE0E;|</span><span class="b">&#x25B6;&#xFE0E; ||</span><div id="center"></div></div>
+<input id="files" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple hidden>
+<input id="paper" type="file" accept="image/*" hidden>
+<script src="app.js"></script></body></html>
