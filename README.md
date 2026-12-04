@@ -43,7 +43,6 @@ Press **Ctrl+R** any time to return to the starter theme.
 
 ## 🛠️ Build from source
 Open `MonoWheel.sln` in Visual Studio 2022 with the **.NET desktop development** workload and press **F5**.
-Run `publish.bat` to make a standalone version.
 
 ## 🗺️ Coming later
 - Playlists
