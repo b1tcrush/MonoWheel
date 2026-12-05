@@ -49,10 +49,19 @@ Open `MonoWheel.sln` in Visual Studio 2022 with the **.NET desktop development**
 - Shuffle
 
 ## 📸 Screenshots
-<p>
-  <img src="screenshots/hazy-blush.png" alt="Hazy Blush theme" width="260">
-  <img src="screenshots/silver-cross.png" alt="Silver Cross theme" width="260">
-</p>
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="screenshots/hazy-blush.png" alt="Hazy Blush theme" width="240"></td>
+      <td align="center"><img src="screenshots/silver-cross.png" alt="Silver Cross theme" width="240"></td>
+    </tr>
+    <tr>
+      <td align="center"><b>Hazy Blush</b></td>
+      <td align="center"><b>Silver Cross</b></td>
+    </tr>
+  </table>
+</div>
 
 ## 📜 License
 MonoWheel is open source under the **GNU GPL v3.0** (see `LICENSE`).
