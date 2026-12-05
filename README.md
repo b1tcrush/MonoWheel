@@ -3,6 +3,11 @@
 **A retro click-wheel music player for Windows.**
 Your music, your themes, and **no payments, ever.**
 
+## 📸 Screenshots
+<p>
+  <img src="screenshots/hazy-blush.png" alt="Hazy Blush theme" width="260">
+</p>
+
 ## ✨ Features
 - 🔘 **Click wheel:** drag around the ring to scroll
 - 🎧 **Your own music:** shows titles, artists, albums and cover art from your files
