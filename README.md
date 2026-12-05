@@ -3,11 +3,6 @@
 **A retro click-wheel music player for Windows.**
 Your music, your themes, and **no payments, ever.**
 
-## 📸 Screenshots
-<p>
-  <img src="screenshots/hazy-blush.png" alt="Hazy Blush theme" width="260">
-</p>
-
 ## ✨ Features
 - 🔘 **Click wheel:** drag around the ring to scroll
 - 🎧 **Your own music:** shows titles, artists, albums and cover art from your files
@@ -52,6 +47,12 @@ Open `MonoWheel.sln` in Visual Studio 2022 with the **.NET desktop development**
 ## 🗺️ Coming later
 - Playlists
 - Shuffle
+
+## 📸 Screenshots
+<p>
+  <img src="screenshots/hazy-blush.png" alt="Hazy Blush theme" width="260">
+  <img src="screenshots/silver-cross.png" alt="Silver Cross theme" width="260">
+</p>
 
 ## 📜 License
 MonoWheel is open source under the **GNU GPL v3.0** (see `LICENSE`).
