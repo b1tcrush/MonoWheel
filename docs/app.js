@@ -1,8 +1,9 @@
-// MonoWheel web. Copyright (C) 2026 [YOUR NAME]. License: GPL-3.0
+// MonoWheel web. Copyright (C) 2026 b1tcrush. License: GPL-3.0
 const $=id=>document.getElementById(id), audio=new Audio();
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const pref={get:(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-let songs=[],pages=[],playing=false,queue=[],current=null,soundsOn=pref.get('sounds','on')==='on',db=null,paperUrl=null;
+const VERSION='1.1.0';
+let songs=[],playlists=[],updateReady=false,updateStatus='',swReg=null,pages=[],playing=false,queue=[],current=null,soundsOn=pref.get('sounds','on')==='on',db=null,paperUrl=null;
 
 // ---------- Storage (stays on this device) ----------
 const done=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -100,36 +101,97 @@ function applyTheme(name){
 }
 
 // ---------- Menus ----------
-const item=(label,go,song)=>({label,go,song});
+const item=(label,go,song,hold)=>({label,go,song,hold});
 const open=(title,build)=>{pages.push({title,build,sel:0});playing=false;render()};
 const orEmpty=a=>a.length?a:[item('No songs yet')];
 const unique=a=>[...new Set(a)].sort((x,y)=>x.localeCompare(y));
-const songItems=get=>()=>{const list=get();return orEmpty(list.map((s,i)=>item(`${s.title} - ${s.artist}`,()=>play(list,i),s)))};
-const home=()=>[item('Songs',()=>open('Songs',()=>[
+const songItems=(get,from)=>()=>{const list=get();return orEmpty(list.map((s,i)=>item(`${s.title} - ${s.artist}`,()=>play(list,i),s,()=>songOptions(s,false,from))))};
+const refreshItem=()=>updateReady?[item('Update ready - tap to refresh',()=>location.reload())]:[];
+const home=()=>[...refreshItem(),
+ item('Songs',()=>open('Songs',()=>[
    item('Artists',()=>open('Artists',()=>orEmpty(unique(songs.map(s=>s.artist)).map(a=>item(a,()=>open(a,()=>orEmpty(unique(songs.filter(s=>s.artist===a).map(s=>s.album||'Singles')).map(al=>item(al,()=>open(al,songItems(()=>songs.filter(s=>s.artist===a&&(s.album||'Singles')===al)))))))))))),
    item('All',()=>open('All',songItems(()=>[...songs])))])),
+ item('Playlists',()=>open('Playlists',playlistItems)),
  item('Add Songs',()=>$('files').click()),item('Now Playing',showPlayer),
- item('Settings',()=>open('Settings',()=>[
+ item('Settings',()=>open('Settings',settingsItems))];
+const settingsItems=()=>[...refreshItem(),
    item('Click Sounds: '+(soundsOn?'On':'Off'),()=>{soundsOn=!soundsOn;pref.set('sounds',soundsOn?'on':'off');render()}),
-   item('Themes',()=>open('Themes',()=>[...themes.map(t=>item(t.name,()=>applyTheme(t.name))),item('Use My Wallpaper',()=>$('paper').click()),item('Remove My Wallpaper',()=>setPaper(null))]))]))];
+   item('Themes',()=>open('Themes',()=>[...themes.map(t=>item(t.name,()=>applyTheme(t.name))),item('Use My Wallpaper',()=>$('paper').click()),item('Remove My Wallpaper',()=>setPaper(null))])),
+   item('Check for Updates',checkUpdates),...(updateStatus?[item(updateStatus)]:[]),
+   item('MonoWheel Web v'+VERSION)];
 const page=()=>pages[pages.length-1];
 function showPlayer(){playing=true;render()}
 function back(){if(playing)playing=false;else if(pages.length>1)pages.pop();render()}
 function render(){
-  const p=page();$('title').textContent=playing?'Now Playing':p.title;
-  $('menu').style.display=playing?'none':'block';$('now').style.display=playing?'flex':'none';
+  const p=page(),entry=!playing&&!!p.entry;$('title').textContent=playing?'Now Playing':p.title;
+  $('menu').style.display=playing||entry?'none':'block';$('now').style.display=playing?'flex':'none';$('entry').style.display=entry?'flex':'none';
   if(playing)return update();
+  if(entry){$('name').focus();$('name').select();return}
   const items=p.build();p.sel=Math.max(0,Math.min(p.sel,items.length-1));
   $('menu').replaceChildren(...items.map((it,i)=>{const li=document.createElement('li');li.textContent=it.label;if(i===p.sel)li.className='on';li.onclick=()=>{p.sel=i;render();select()};return li}));
   $('menu').children[p.sel]?.scrollIntoView({block:'nearest'});
 }
-function select(){click();if(playing){if(current)confirmDelete(current,true);return}page().build()[page().sel]?.go?.()}
-function confirmDelete(song,fromPlayer){open('Delete this song?',()=>[item('No, keep it',()=>{back();if(fromPlayer)showPlayer()}),item('Yes, delete',()=>remove(song))])}
+function select(){click();if(playing){if(current)songOptions(current,true);return}if(page().entry)return commitName();page().build()[page().sel]?.go?.()}
+
+// Options for a song (hold center on it, or click center while it plays)
+const songOptions=(song,fromPlayer,from)=>open('Song Options',()=>[
+  item('Add to Playlist',()=>addToPlaylistPage(song,fromPlayer)),
+  ...(from?[item('Remove from Playlist',()=>{removeFrom(from,song);back()})]:[]),
+  item('Delete from Library',()=>confirmDelete(song,fromPlayer))]);
+function confirmDelete(song,fromPlayer){open('Delete this song?',()=>[item('No, keep it',()=>{back();back();if(fromPlayer)showPlayer()}),item('Yes, delete',()=>remove(song))])}
 async function remove(song){
   try{await done(store('songs','readwrite').delete(song.id))}catch{alert("Couldn't delete that song.");return}
   songs=songs.filter(s=>s!==song);
+  for(const p of playlists)p.ids=p.ids.filter(id=>id!==song.id);
+  savePlaylists();
   if(current===song){audio.pause();audio.removeAttribute('src');current=null;showSong()}
-  queue=queue.filter(s=>s!==song);back();
+  queue=queue.filter(s=>s!==song);back();back();
+}
+
+// ---------- Playlists ----------
+const MAX_NAME=30;
+async function savePlaylists(){try{await done(store('extra','readwrite').put(playlists,'playlists'))}catch{alert("Couldn't save your playlists.")}}
+const listOf=p=>p.ids.map(id=>songs.find(s=>s.id===id)).filter(Boolean);
+function defaultName(){let n=playlists.length+1;while(playlists.some(p=>p.name.toLowerCase()===`playlist ${n}`))n++;return`Playlist ${n}`}
+function newPlaylist(name){const p={name,ids:[]};playlists.push(p);savePlaylists();return p}
+function addTo(p,song){if(!p.ids.includes(song.id)){p.ids.push(song.id);savePlaylists()}}
+function removeFrom(p,song){p.ids=p.ids.filter(id=>id!==song.id);savePlaylists()}
+const playlistItems=()=>[
+  item('New Playlist',()=>enterName('New Playlist',defaultName(),name=>{newPlaylist(name);render()})),
+  ...playlists.map(p=>item(p.name,()=>open(p.name,()=>playlistSongs(p)),null,()=>playlistOptions(p)))];
+const playlistSongs=p=>{const list=listOf(p);return list.length?list.map((s,i)=>item(`${s.title} - ${s.artist}`,()=>play(list,i),s,()=>songOptions(s,false,p))):[item('Empty - add from Songs')]};
+function addToPlaylistPage(song,fromPlayer){
+  const finish=()=>{back();back();if(fromPlayer)showPlayer()};
+  open('Add to Playlist',()=>[
+    item('New Playlist...',()=>enterName('New Playlist',defaultName(),name=>{addTo(newPlaylist(name),song);finish()})),
+    ...playlists.map(p=>item(p.name,()=>{addTo(p,song);finish()}))]);
+}
+const playlistOptions=p=>open(p.name,()=>[
+  item('Rename',()=>enterName('Rename Playlist',p.name,name=>{p.name=name;savePlaylists();back()})),
+  item('Delete Playlist',()=>confirmDeletePlaylist(p))]);
+const confirmDeletePlaylist=p=>open('Delete this playlist?',()=>[
+  item('No, keep it',()=>{back();back()}),
+  item('Yes, delete',()=>{playlists=playlists.filter(x=>x!==p);savePlaylists();back();back()})]);
+
+// A text box on the screen: type, then Enter or the center button saves; Back cancels
+function enterName(title,initial,onName){
+  pages.push({title,build:()=>[],sel:0,entry:onName});playing=false;
+  $('name').value=initial.slice(0,MAX_NAME);render();
+}
+function commitName(){
+  const p=page(),name=$('name').value.trim();
+  if(!p.entry||!name)return;
+  pages.pop();render();p.entry(name);
+}
+$('name').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commitName()}else if(e.key==='Escape')back()};
+
+// ---------- Updates ----------
+// The browser fetches new versions by itself; this just says when one is ready
+async function checkUpdates(){
+  updateStatus='Checking...';render();
+  try{if(!swReg)throw 0;await swReg.update();updateStatus=updateReady?'':"You're up to date"}
+  catch{updateStatus="Couldn't check right now"}
+  render();
 }
 
 // ---------- Playback ----------
@@ -149,7 +211,7 @@ function skip(n){if(!queue.length)return;const i=queue.indexOf(current);start(qu
 function toggle(){if(!current){if(songs.length)play(songs,0);return}audio.paused?audio.play().catch(()=>{}):audio.pause()}
 function previous(){if(!current)return;audio.currentTime<=5?skip(-1):audio.currentTime=0}
 const clock=s=>isFinite(s)?`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`:'0:00';
-function update(){$('bar').value=audio.duration?audio.currentTime/audio.duration:0;$('time').textContent=`${clock(audio.currentTime)} / ${clock(audio.duration)}`;$('hint').textContent=(isIOS?'Wheel: seek':`Volume ${Math.round(audio.volume*100)}%`)+' | Center: delete'}
+function update(){$('bar').value=audio.duration?audio.currentTime/audio.duration:0;$('time').textContent=`${clock(audio.currentTime)} / ${clock(audio.duration)}`;$('hint').textContent=(isIOS?'Wheel: seek':`Volume ${Math.round(audio.volume*100)}%`)+' | Center: options'}
 audio.ontimeupdate=()=>{if(playing)update()};audio.onended=()=>skip(1);
 audio.onerror=()=>{if(current)$('song').textContent="Couldn't play this song"};
 if('mediaSession' in navigator){const m=navigator.mediaSession;m.setActionHandler('play',toggle);m.setActionHandler('pause',toggle);m.setActionHandler('nexttrack',()=>skip(1));m.setActionHandler('previoustrack',previous)}
@@ -161,7 +223,8 @@ function scroll(n){
     if(isIOS){if(audio.duration)audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+n*5))}else audio.volume=Math.max(0,Math.min(1,audio.volume+n*.05));
     tick();return update();
   }
-  const p=page(),next=Math.max(0,Math.min(p.build().length-1,p.sel+n));
+  const p=page();if(p.entry)return;
+  const next=Math.max(0,Math.min(p.build().length-1,p.sel+n));
   if(next!==p.sel){p.sel=next;tick();render()}
 }
 let g=null;const wheel=$('wheel');
@@ -184,7 +247,7 @@ wheel.onpointermove=e=>{
 wheel.onpointerup=()=>{if(!g)return;const {zone,moved,held}=g;end();if(moved||held)return;click();({back,next:()=>skip(1),play:toggle,prev:previous})[zone]()};
 wheel.onpointercancel=end;
 let centerTimer,centerHeld=false;const center=$('center');
-center.onpointerdown=()=>{centerHeld=false;centerTimer=setTimeout(()=>{const s=!playing&&page().build()[page().sel]?.song;if(s){centerHeld=true;click();confirmDelete(s,false)}},600)};
+center.onpointerdown=()=>{centerHeld=false;centerTimer=setTimeout(()=>{const h=!playing&&page().build()[page().sel]?.hold;if(h){centerHeld=true;click();h()}},600)};
 center.onpointerup=center.onpointerleave=center.onpointercancel=()=>clearTimeout(centerTimer);
 center.onclick=()=>{if(centerHeld){centerHeld=false;return}select()};
 document.oncontextmenu=e=>e.preventDefault();
@@ -205,8 +268,12 @@ $('paper').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setPape
 
 (async()=>{
   applyTheme(pref.get('theme','Retro White'));pages=[{title:'MonoWheel',build:home,sel:0}];render();
-  try{db=await openDb();songs=await done(store('songs').getAll());usePaper(await done(store('extra').get('paper')));navigator.storage?.persist?.()}
+  try{db=await openDb();songs=await done(store('songs').getAll());playlists=(await done(store('extra').get('playlists')))||[];usePaper(await done(store('extra').get('paper')));navigator.storage?.persist?.()}
   catch{alert("This browser won't let MonoWheel save songs. Try turning off private browsing.")}
   render();
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator){
+    const had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!updateReady){updateReady=true;updateStatus='';render()}});
+    navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+  }
 })();

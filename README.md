@@ -6,8 +6,10 @@ Your music, your themes, and **no payments, ever.**
 ## ✨ Features
 - 🔘 **Click wheel:** drag around the ring to scroll
 - 🎧 **Your own music:** shows titles, artists, albums and cover art from your files
+- 📃 **Playlists:** make your own, name them on the screen, add songs from the options menu
 - 🎨 **Themes:** use the built-in looks or make your own
 - 🔊 **Click sounds:** soft, and easy to turn off
+- 🔔 **Update notice:** tells you when a new version is out (you can turn it off)
 
 ## 📥 Install
 1. Go to the **Releases** page and download the latest zip.
@@ -19,6 +21,7 @@ Only download it from this project's Releases page.
 
 ## 🚀 Getting started
 Choose **Add Songs**, pick your music files, then open **Songs** and play.
+To make a playlist, open **Playlists > New Playlist**, type a name, then hold the center button on a song and pick **Add to Playlist**.
 
 ## 🕹️ Controls
 | Control | Press | Hold |
@@ -27,9 +30,10 @@ Choose **Add Songs**, pick your music files, then open **Songs** and play.
 | Right | Next song | Fast forward |
 | Left | Restart song (previous song in the first 5 seconds) | Rewind |
 | Bottom | Play / pause | Stop |
-| Center | Select (on Now Playing: delete) | Delete the highlighted song |
+| Center | Select (on Now Playing: song options) | Options for the highlighted song or playlist |
 | Ring | Drag to scroll (on Now Playing: volume) | |
 
+Song options: **Add to Playlist**, **Remove from Playlist** and **Delete from Library**.
 Deleting removes a song from MonoWheel only. **Your file stays on your PC.**
 
 ## 🎨 Custom themes
@@ -44,8 +48,11 @@ Press **Ctrl+R** any time to return to the starter theme.
 ## 🛠️ Build from source
 Open `MonoWheel.sln` in Visual Studio 2022 with the **.NET desktop development** workload and press **F5**.
 
+## 🔔 Updates and privacy
+MonoWheel asks GitHub whether a newer release exists when it starts. That is the only thing it contacts, and it sends nothing about you or your music.
+It never downloads or installs anything by itself. Turn it off in **Settings > Auto Check**, or press **Check Now** any time.
+
 ## 🗺️ Coming later
-- Playlists
 - Shuffle
 
 ## 📸 Screenshots

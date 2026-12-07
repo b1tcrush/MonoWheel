@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- MonoWheel web. Copyright (C) 2026 [YOUR NAME]. License: GPL-3.0 -->
+<!-- MonoWheel web. Copyright (C) 2026 b1tcrush. License: GPL-3.0 -->
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -19,6 +19,8 @@ header{padding:8px 12px;font-weight:700;border-bottom:1px solid var(--text);marg
 #menu{flex:1;overflow:hidden;list-style:none}
 #menu li{padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #menu li.on{background:var(--sel);color:var(--selt)}
+#entry{flex:1;display:none;flex-direction:column;justify-content:center;gap:8px;padding:0 14px;font-size:12px}
+#name{width:100%;font:inherit;font-size:16px;background:transparent;color:var(--text);border:0;border-bottom:2px solid var(--text);border-radius:0;padding:6px 4px;outline:0;caret-color:var(--text);-webkit-user-select:text;user-select:text}
 #now{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 14px;text-align:center;min-height:0}
 #art{width:min(130px,15dvh);aspect-ratio:1;background:var(--ring) center/cover;border-radius:6px;flex:none}
 #now div{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
@@ -34,6 +36,7 @@ progress{width:100%;height:8px;accent-color:var(--sel)}
 #center:active{opacity:.7}
 </style></head><body>
 <div id="screen"><header id="title">MonoWheel</header><ul id="menu"></ul>
+<div id="entry"><input id="name" maxlength="30" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><div>Type a name, then press Enter or the center button</div><div>Back to cancel</div></div>
 <div id="now"><div id="art"></div><div id="song">Nothing playing</div><div id="artist"></div><div id="album"></div><progress id="bar" max="1" value="0"></progress><div id="time"></div><div id="hint"></div></div></div>
 <div id="wheel"><span class="t">&#x21A9;&#xFE0E;</span><span class="l">|&#x25C0;&#xFE0E;&#x25C0;&#xFE0E;</span><span class="r">&#x25B6;&#xFE0E;&#x25B6;&#xFE0E;|</span><span class="b">&#x25B6;&#xFE0E; ||</span><div id="center"></div></div>
 <input id="files" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple hidden>
