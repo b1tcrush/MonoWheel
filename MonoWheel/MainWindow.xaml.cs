@@ -19,7 +19,7 @@ namespace MonoWheel
         private record Song(string Path, string Title, string Artist, string Album, ImageSource? Cover);
 
         // A menu row; Song is set on rows that can be deleted
-        private record Item(string Label, Action? Choose = null, Song? Song = null);
+        private record Item(string Label, Action? Choose = null, Song? Song = null, Action? Hold = null);
 
         // One menu level; Build is re-run so the list is always up to date
         private class Page
@@ -27,6 +27,7 @@ namespace MonoWheel
             public string Title = "";
             public Func<List<Item>> Build = () => new();
             public int Selected;
+            public Action<string>? Done;   // set on a name-entry page (a text box instead of a list)
         }
 
         private static readonly string DataFolder = System.IO.Path.Combine(
@@ -73,9 +74,11 @@ namespace MonoWheel
             hold.Tick += Hold_Tick;
             centerHold.Tick += CenterHold_Tick;
             LoadLibrary();
+            LoadPlaylists();
             LoadTheme();
             LoadSounds();
             Push(new Page { Title = "MonoWheel", Build = HomeItems });
+            StartUpdateCheck();
         }
 
         // ---------- Menus ----------
@@ -83,6 +86,7 @@ namespace MonoWheel
         private List<Item> HomeItems() => new()
         {
             new("Songs", () => Open("Songs", SongsItems)),
+            new("Playlists", () => Open("Playlists", PlaylistItems)),
             new("Add Songs", ImportSongs),
             new("Now Playing", ShowPlayer),
             new("Settings", () => Open("Settings", SettingsItems))
@@ -109,7 +113,7 @@ namespace MonoWheel
             .ToList());
 
         private List<Item> SongItems(List<Song> list) => OrEmpty(list
-            .Select((s, i) => new Item($"{s.Title} - {s.Artist}", () => Play(list, i), s))
+            .Select((s, i) => new Item($"{s.Title} - {s.Artist}", () => Play(list, i), s, () => SongOptions(s, false, null)))
             .ToList());
 
         private static List<Item> OrEmpty(List<Item> items) =>
@@ -151,13 +155,24 @@ namespace MonoWheel
         private void Render()
         {
             var page = pages[^1];
-            Menu.Visibility = showingPlayer ? Visibility.Collapsed : Visibility.Visible;
+            bool entry = !showingPlayer && page.Done != null;
+            Menu.Visibility = showingPlayer || entry ? Visibility.Collapsed : Visibility.Visible;
+            NameEntry.Visibility = entry ? Visibility.Visible : Visibility.Collapsed;
             NowPlaying.Visibility = showingPlayer ? Visibility.Visible : Visibility.Collapsed;
             TitleText.Text = showingPlayer ? "Now Playing" : page.Title;
 
             if (showingPlayer)
             {
                 UpdateNowPlaying();
+                return;
+            }
+            if (entry)
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    NameBox.Focus();
+                    NameBox.SelectAll();
+                }, DispatcherPriority.Input);
                 return;
             }
             var items = page.Build();
@@ -174,7 +189,7 @@ namespace MonoWheel
             return index >= 0 && index < items.Count ? items[index] : null;
         }
 
-        // ---------- Center button: click to select, hold to delete ----------
+        // ---------- Center button: click to select, hold for options ----------
 
         private void Center_Down(object sender, MouseButtonEventArgs e)
         {
@@ -190,11 +205,11 @@ namespace MonoWheel
         {
             centerHold.Stop();
             if (showingPlayer) return;
-            var song = SelectedItem()?.Song;
-            if (song == null) return;
+            var action = SelectedItem()?.Hold;
+            if (action == null) return;
             centerHeld = true;
             PlayClick();
-            ConfirmDelete(song, false);
+            action();
         }
 
         private void Select_Click(object sender, RoutedEventArgs e)
@@ -206,8 +221,9 @@ namespace MonoWheel
                 return;
             }
             PlayClick();
-            if (!showingPlayer) SelectedItem()?.Choose?.Invoke();
-            else if (current >= 0) ConfirmDelete(queue[current], true);
+            if (!showingPlayer && pages[^1].Done != null) CommitName();
+            else if (!showingPlayer) SelectedItem()?.Choose?.Invoke();
+            else if (current >= 0) SongOptions(queue[current], true, null);
         }
 
         // ---------- Deleting ----------
@@ -219,11 +235,13 @@ namespace MonoWheel
                 new("No, keep it", () =>
                 {
                     GoBack();
+                    GoBack();
                     if (fromPlayer) ShowPlayer();
                 }),
                 new("Yes, delete", () =>
                 {
                     Delete(song);
+                    GoBack();
                     GoBack();
                 })
             });
@@ -233,6 +251,7 @@ namespace MonoWheel
         private void Delete(Song song)
         {
             songs.RemoveAll(s => s.Path == song.Path);
+            RemoveFromPlaylists(song);
             SaveLibrary();
 
             int index = queue.FindIndex(s => s.Path == song.Path);
@@ -385,7 +404,7 @@ namespace MonoWheel
             var length = player.NaturalDuration.HasTimeSpan ? player.NaturalDuration.TimeSpan : TimeSpan.Zero;
             Progress.Value = length > TimeSpan.Zero ? position / length : 0;
             TimeText.Text = $"{(int)position.TotalMinutes}:{position.Seconds:00} / {(int)length.TotalMinutes}:{length.Seconds:00}";
-            VolumeText.Text = $"Volume {Math.Round(player.Volume * 100)}%  |  Center: delete";
+            VolumeText.Text = $"Volume {Math.Round(player.Volume * 100)}%  |  Center: options";
         }
 
         // ---------- Click wheel ----------
@@ -450,7 +469,7 @@ namespace MonoWheel
                 UpdateNowPlaying();
                 return;
             }
-            if (Menu.Items.Count == 0) return;
+            if (Menu.Items.Count == 0 || pages[^1].Done != null) return;
             int previous = Menu.SelectedIndex;
             Menu.SelectedIndex = Math.Clamp(Menu.SelectedIndex + step, 0, Menu.Items.Count - 1);
             if (Menu.SelectedIndex != previous) PlayTick();

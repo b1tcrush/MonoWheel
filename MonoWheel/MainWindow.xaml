@@ -122,6 +122,19 @@
                             </Grid>
                         </Grid>
                     </Grid>
+                    <StackPanel x:Name="NameEntry" Visibility="Collapsed" VerticalAlignment="Center" Margin="14,0">
+                        <TextBox x:Name="NameBox" MaxLength="30" FontSize="15" Padding="4,5"
+                                 Background="Transparent" Foreground="{DynamicResource TextBrush}"
+                                 CaretBrush="{DynamicResource TextBrush}"
+                                 SelectionBrush="{DynamicResource SelectBrush}"
+                                 SelectionTextBrush="{DynamicResource SelectTextBrush}"
+                                 BorderBrush="{DynamicResource TitleBrush}" BorderThickness="0,0,0,2"
+                                 PreviewKeyDown="NameBox_KeyDown"/>
+                        <TextBlock Text="Type a name, then press Enter or the center button" TextWrapping="Wrap"
+                                   FontSize="11" Margin="0,12,0,0" Foreground="{DynamicResource TextBrush}"/>
+                        <TextBlock Text="Esc or Back to cancel" FontSize="11" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource TextBrush}"/>
+                    </StackPanel>
                     <StackPanel x:Name="NowPlaying" Visibility="Collapsed" VerticalAlignment="Center" Margin="10,0">
                         <DockPanel Height="96">
                             <Border Width="96" Height="96" Margin="0,0,10,0" Background="{DynamicResource RingBrush}">

@@ -88,7 +88,7 @@ namespace MonoWheel
             if (soundsOn) clickSound?.Play();
         }
 
-        private List<Item> SettingsItems() => new()
+        private List<Item> BaseSettingsItems() => new()
         {
             new(soundsOn ? "Click Sounds: On" : "Click Sounds: Off", ToggleSounds),
             new("Themes", () => Open("Themes", ThemeItems))
